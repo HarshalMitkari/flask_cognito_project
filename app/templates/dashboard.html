@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Flask Cognito App{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Dashboard</h1>
+        <p class="lead">Welcome to your dashboard, {{ current_user.get_full_name() }}!</p>
+    </div>
+</div>
+
+<!-- User Info Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Your Role</h5>
+                        <h3>{{ current_user.role.name if current_user.role else 'No Role' }}</h3>
+                    </div>
+                    <div>
+                        <i class="fas fa-user-tag fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Account Status</h5>
+                        <h3>{{ 'Active' if current_user.is_active else 'Inactive' }}</h3>
+                    </div>
+                    <div>
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Last Login</h5>
+                        <h6>{{ current_user.last_login.strftime('%Y-%m-%d %H:%M') if current_user.last_login else 'First Login' }}</h6>
+                    </div>
+                    <div>
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h3>Quick Actions</h3>
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-outline-primary w-100" onclick="loadProfile()">
+                            <i class="fas fa-user d-block fa-2x mb-2"></i>
+                            View Profile
+                        </button>
+                    </div>
+                    
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-outline-secondary w-100" onclick="loadSystemInfo()">
+                            <i class="fas fa-info-circle d-block fa-2x mb-2"></i>
+                            System Info
+                        </button>
+                    </div>
+                    
+                    {% if current_user.is_admin() or current_user.is_manager() %}
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('main.admin') }}" class="btn btn-outline-warning w-100">
+                            <i class="fas fa-cog d-block fa-2x mb-2"></i>
+                            Admin Panel
+                        </a>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-outline-danger w-100" onclick="testApiCall()">
+                            <i class="fas fa-flask d-block fa-2x mb-2"></i>
+                            Test API
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Content Area -->
+<div class="row" id="dynamicContent" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 id="dynamicTitle">Content</h5>
+            </div>
+            <div class="card-body" id="dynamicBody">
+                <!-- Content loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row mt-4">
+    <div class="col-12">
+        <h3>Recent Activity</h3>
+        <div class="card">
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-success"></div>
+                        <div class="timeline-content">
+                            <h6 class="timeline-header">Account Created</h6>
+                            <p class="timeline-body">Your account was created on {{ current_user.created_at.strftime('%B %d, %Y') }}</p>
+                            <small class="text-muted">{{ current_user.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                        </div>
+                    </div>
+                    
+                    {% if current_user.last_login %}
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-info"></div>
+                        <div class="timeline-content">
+                            <h6 class="timeline-header">Last Login</h6>
+                            <p class="timeline-body">You logged in to the system</p>
+                            <small class="text-muted">{{ current_user.last_login.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline-item {
+    position: relative;
+    padding-bottom: 20px;
+}
+
+.timeline-item:not(:last-child):before {
+    content: '';
+    position: absolute;
+    left: -21px;
+    top: 20px;
+    height: calc(100% - 10px);
+    width: 2px;
+    background: #dee2e6;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -25px;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 3px #dee2e6;
+}
+
+.timeline-content {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    border-left: 3px solid #007bff;
+}
+
+.timeline-header {
+    margin-bottom: 5px;
+    color: #495057;
+}
+
+.timeline-body {
+    margin-bottom: 5px;
+    color: #6c757d;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function loadProfile() {
+    showDynamicContent('User Profile', '<div class="spinner-border" role="status"></div> Loading...');
+    
+    $.ajax({
+        url: '{{ url_for("main.api_user_data") }}',
+        type: 'GET',
+        success: function(data) {
+            const profileHtml = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Username:</strong> ${data.username}<br>
+                        <strong>Email:</strong> ${data.email}<br>
+                        <strong>Role:</strong> ${data.role}<br>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>First Name:</strong> ${data.first_name || 'Not set'}<br>
+                        <strong>Last Name:</strong> ${data.last_name || 'Not set'}<br>
+                        <strong>Account Status:</strong> ${data.is_active ? 'Active' : 'Inactive'}
+                    </div>
+                </div>
+            `;
+            showDynamicContent('User Profile', profileHtml);
+        },
+        error: function() {
+            showDynamicContent('User Profile', '<div class="alert alert-danger">Error loading profile data</div>');
+        }
+    });
+}
+
+function loadSystemInfo() {
+    showDynamicContent('System Information', '<div class="spinner-border" role="status"></div> Loading...');
+    
+    setTimeout(() => {
+        const systemInfo = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Application</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Framework:</strong> Flask</li>
+                        <li><strong>Database:</strong> MySQL</li>
+                        <li><strong>Authentication:</strong> AWS Cognito</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Features</h6>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-check text-success"></i> Role-based Access Control</li>
+                        <li><i class="fas fa-check text-success"></i> Bootstrap UI</li>
+                        <li><i class="fas fa-check text-success"></i> AJAX Integration</li>
+                        <li><i class="fas fa-check text-success"></i> Multi-environment Support</li>
+                    </ul>
+                </div>
+            </div>
+        `;
+        showDynamicContent('System Information', systemInfo);
+    }, 1000);
+}
+
+function testApiCall() {
+    showDynamicContent('API Test', '<div class="spinner-border" role="status"></div> Testing API...');
+    
+    $.ajax({
+        url: '{{ url_for("main.api_test") }}',
+        type: 'GET',
+        success: function(data) {
+            const apiResult = `
+                <div class="alert alert-success">
+                    <h6>API Test Successful!</h6>
+                    <p><strong>Response:</strong> ${data.message}</p>
+                    <p><strong>Timestamp:</strong> ${data.timestamp}</p>
+                    <p><strong>User:</strong> ${data.user}</p>
+                </div>
+            `;
+            showDynamicContent('API Test', apiResult);
+        },
+        error: function(xhr) {
+            const errorResult = `
+                <div class="alert alert-danger">
+                    <h6>API Test Failed!</h6>
+                    <p><strong>Status:</strong> ${xhr.status}</p>
+                    <p><strong>Error:</strong> ${xhr.responseJSON ? xhr.responseJSON.error : 'Unknown error'}</p>
+                </div>
+            `;
+            showDynamicContent('API Test', errorResult);
+        }
+    });
+}
+
+function showDynamicContent(title, content) {
+    $('#dynamicTitle').text(title);
+    $('#dynamicBody').html(content);
+    $('#dynamicContent').show();
+    
+    // Scroll to dynamic content
+    $('html, body').animate({
+        scrollTop: $('#dynamicContent').offset().top - 20
+    }, 500);
+}
+</script>
+{% endblock %}
